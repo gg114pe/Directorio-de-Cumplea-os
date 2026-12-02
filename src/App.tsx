@@ -28,17 +28,54 @@ import {
   Info
 } from 'lucide-react';
 
+const BIRTHDAYS_SYNC_VERSION = '2026-12-01-43-dates';
+
+const normalizeMemberName = (name: string) =>
+  name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+const DATE_CORRECTIONS: Record<string, string> = {
+  [normalizeMemberName('Giuseppe Garibaldi N° 114')]: '2018-11-24',
+  [normalizeMemberName('Gustavo Gallessi Buitron')]: '1987-01-10',
+  [normalizeMemberName('Jaime Miguel Monzón Ugarriza')]: '1957-10-28',
+};
+
 export default function App() {
-  // Birthdays state with standard localStorage sync
+  // Birthdays state with standard localStorage sync and automatic one-time merge/date sync
   const [birthdays, setBirthdays] = useState<Birthday[]>(() => {
     const saved = localStorage.getItem('birthdays_list');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const syncedVersion = localStorage.getItem('birthdays_sync_version');
+          if (syncedVersion !== BIRTHDAYS_SYNC_VERSION) {
+            const updatedExisting = parsed.map((b: Birthday) => {
+              const correctedDate = DATE_CORRECTIONS[normalizeMemberName(b.name)];
+              return correctedDate ? { ...b, date: correctedDate } : b;
+            });
+            const existingNames = new Set(updatedExisting.map((b: Birthday) => normalizeMemberName(b.name)));
+            const existingIds = new Set(updatedExisting.map((b: Birthday) => b.id));
+            const missing = INITIAL_BIRTHDAYS.filter(
+              (item) => !existingNames.has(normalizeMemberName(item.name))
+            ).map((item) => {
+              let id = item.id;
+              if (existingIds.has(id)) {
+                id = crypto.randomUUID ? crypto.randomUUID() : `${item.id}-${Math.random().toString(36).substring(2, 9)}`;
+              }
+              existingIds.add(id);
+              return { ...item, id };
+            });
+
+            localStorage.setItem('birthdays_sync_version', BIRTHDAYS_SYNC_VERSION);
+            return missing.length > 0 ? [...updatedExisting, ...missing] : updatedExisting;
+          }
+          return parsed;
+        }
       } catch (e) {
         console.error('Error parsing birthdays from localStorage', e);
       }
     }
+    localStorage.setItem('birthdays_sync_version', BIRTHDAYS_SYNC_VERSION);
     return INITIAL_BIRTHDAYS;
   });
 
@@ -91,7 +128,8 @@ export default function App() {
 
   // Reset to original pre-loaded list
   const handleResetToDefault = () => {
-    if (confirm('¿Deseas restablecer la lista original con los 36 cumpleaños predeterminados? Se perderán los cambios manuales.')) {
+    if (confirm(`¿Deseas restablecer la lista original con los ${INITIAL_BIRTHDAYS.length} cumpleaños predeterminados? Se perderán los cambios manuales.`)) {
+      localStorage.setItem('birthdays_sync_version', BIRTHDAYS_SYNC_VERSION);
       setBirthdays(INITIAL_BIRTHDAYS);
       setSearchTerm('');
       setSelectedMonth('all');
