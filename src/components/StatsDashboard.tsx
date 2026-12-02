@@ -65,28 +65,35 @@ export default function StatsDashboard({ stats }: StatsDashboardProps) {
         </div>
 
         {/* Interactive Custom Bar Chart */}
-        <div className="flex items-end justify-between gap-1.5 sm:gap-3 h-36 pt-6 border-b border-slate-50">
+        <div className="flex items-end justify-between gap-1.5 sm:gap-3 h-40 pt-8 border-b border-slate-100 pb-1">
           {MONTH_NAMES_ES.map((monthName, i) => {
             const count = stats.monthDistribution[i] || 0;
-            const percentage = (count / maxMonthCount) * 100;
+            const barHeightPx = count > 0
+              ? Math.max(Math.round((count / maxMonthCount) * 92), 10)
+              : 4;
             const monthBg = MONTH_COLORS[i] || 'bg-slate-500';
 
             return (
               <div key={monthName} className="flex flex-col items-center flex-1 group relative">
                 {/* Tooltip bubble */}
-                <div className="opacity-0 group-hover:opacity-100 absolute -translate-y-12 bg-slate-900 text-white text-[9px] font-mono py-1 px-2 rounded-lg transition-opacity duration-150 pointer-events-none z-10 uppercase whitespace-nowrap shadow-md">
-                  {count} {count === 1 ? 'REGISTRO' : 'REGISTROS'}
+                <div className="opacity-0 group-hover:opacity-100 absolute -top-7 bg-slate-900 text-white text-[9px] font-mono py-1 px-2 rounded-lg transition-opacity duration-150 pointer-events-none z-10 uppercase whitespace-nowrap shadow-md">
+                  {monthName}: {count} {count === 1 ? 'REGISTRO' : 'REGISTROS'}
                 </div>
 
-                {/* Bar */}
-                <div className="w-full flex justify-center">
+                {/* Bar + count label */}
+                <div className="w-full h-28 flex flex-col items-center justify-end">
+                  <span className={`text-[10px] font-mono font-bold mb-1 leading-none select-none ${
+                    count > 0 ? 'text-slate-600 group-hover:text-slate-900' : 'text-slate-300'
+                  }`}>
+                    {count}
+                  </span>
                   <div
-                    className={`w-full max-w-[16px] transition-all duration-300 ease-out rounded-t-full ${
-                      count > 0 
-                        ? `${monthBg} hover:opacity-85 shadow-[0_2px_4px_rgba(0,0,0,0.05)]`
-                        : 'bg-slate-50 border border-slate-100'
+                    className={`w-full max-w-[18px] transition-all duration-300 ease-out rounded-t-full ${
+                      count > 0
+                        ? `${monthBg} hover:opacity-85 shadow-[0_2px_4px_rgba(0,0,0,0.08)]`
+                        : 'bg-slate-100 border border-slate-200/60'
                     }`}
-                    style={{ height: `${Math.max(percentage, 5)}%` }}
+                    style={{ height: `${barHeightPx}px` }}
                   />
                 </div>
 
